@@ -26,16 +26,49 @@
 <div class="box footer"><strong>فهم الحالات</strong><div class="legend"><span class="yellow">● تجميع محتمل:</span> عدة إشارات مبكرة متوافقة على 4 ساعات، وليست دعوة للشراء.</div><div class="legend"><span class="green">● اقتراب اختراق:</span> ظهرت إشارات زخم على الساعة قرب القمة السابقة.</div><div class="legend"><span style="color:var(--blue)">● اختراق مؤكد فنياً:</span> إغلاق الساعة فوق أعلى إغلاق سابق مع حجم تداول قوي.</div><p class="note">تنبيه المخاطر: تجميع السيولة لا يمكن إثباته بهذه المؤشرات وحدها. OBV وحجم التداول وBollinger أدوات تقريبية وقد تنتج إشارات كاذبة. لا توجد هنا بيانات دفتر أوامر أو تدفقات محافظ الحيتان. لا ينفذ التطبيق صفقات ولا يضمن الأرباح. أعلى 50 تعني أعلى أزواج USDT حسب قيمة التداول خلال 24 ساعة، لا حسب القيمة السوقية.</p></div>
 </div>
 <script>
-const API='https://api.binance.com/api/v3', $=id=>document.getElementById(id);let autoTimer=null,countdown=null,scanBusy=false,lastAlerts=new Map(),latest=[];
+const API_HOSTS=['https://api.binance.com/api/v3','https://api1.binance.com/api/v3','https://api2.binance.com/api/v3','https://api3.binance.com/api/v3'], $=id=>document.getElementById(id);let autoTimer=null,countdown=null,scanBusy=false,lastAlerts=new Map(),latest=[],failedPairs=0;
 const stable=new Set(['USDC','FDUSD','TUSD','USDP','DAI','USDE','USDS','BUSD','EUR','TRY','BRL','BIDR','UAH','AUD','GBP']);const skipSuffix=['UP','DOWN','BULL','BEAR'];
-function fmt(n,d=4){return Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—'}function mean(a){return a.reduce((x,y)=>x+y,0)/a.length}function ema(a,p){let k=2/(p+1),e=a[0],o=[];for(let i=0;i<a.length;i++){e=i===0?a[0]:a[i]*k+e*(1-k);o.push(e)}return o}
+function fmt(n,d=4){return Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—'}function mean(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}function ema(a,p){let k=2/(p+1),e=a[0],o=[];for(let i=0;i<a.length;i++){e=i===0?a[0]:a[i]*k+e*(1-k);o.push(e)}return o}
 function calcRSI(c,p=14){let g=0,l=0;for(let i=1;i<=p;i++){let d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}let ag=g/p,al=l/p;for(let i=p+1;i<c.length;i++){let d=c[i]-c[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p}return al===0?100:100-100/(1+ag/al)}
 function macdData(c){let e12=ema(c,12),e26=ema(c,26),m=e12.map((x,i)=>x-e26[i]),s=ema(m.slice(25),9),sig=Array(25).fill(NaN).concat(s),i=c.length-2;return {macd:m[i],signal:sig[i],hist:m[i]-sig[i],histPrev:m[i-1]-sig[i-1],histPrev2:m[i-2]-sig[i-2],positive:m[i]>sig[i]}}
 function obvSeries(c,v){let o=[0];for(let i=1;i<c.length;i++)o.push(o[i-1]+(c[i]>c[i-1]?v[i]:c[i]<c[i-1]?-v[i]:0));return o}
 function bbWidth(c,end,period=20){let a=c.slice(end-period+1,end+1),m=mean(a),sd=Math.sqrt(mean(a.map(x=>(x-m)**2)));return m?4*sd/m:0}
 function percentile(a,p){let s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor((s.length-1)*p))]}
-async function getJSON(url){let r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
-async function pool(items,limit,fn){let ix=0,done=0,out=[];async function worker(){while(true){let i=ix++;if(i>=items.length)return;try{out[i]=await fn(items[i])}catch(e){out[i]={error:e.message,symbol:items[i].symbol}}done++;$('progress').style.width=(done/items.length*100)+'%';$('scanStatus').textContent=`فحص ${done} من ${items.length}`}}await Promise.all(Array.from({length:limit},worker));return out}
+async function getJSON(path){
+ let lastError;
+ for(const host of API_HOSTS){
+  for(let attempt=0;attempt<2;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+   try{
+    const response=await fetch(host+path,{signal:controller.signal,cache:'no-store'});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    return await response.json();
+   }catch(e){lastError=e;}
+   finally{clearTimeout(timer);}
+  }
+ }
+ throw Error(lastError?.name==='AbortError'?'انتهت مهلة الاتصال بخوادم Binance':(lastError?.message||'فشل الاتصال بخوادم Binance'));
+}
+async function pool(items,limit,fn){
+ let ix=0,done=0,success=0;failedPairs=0;
+ async function worker(){
+  while(true){
+   const i=ix++;if(i>=items.length)return;
+   try{
+    const result=await fn(items[i]);latest.push(result);success++;
+    $('earlyCount').textContent=latest.filter(x=>x.status==='early').length;
+    $('confirmCount').textContent=latest.filter(x=>x.status==='near'||x.status==='breakout').length;
+    render();
+   }catch(e){failedPairs++;console.warn('Pair scan failed:',items[i].symbol,e.message);}
+   done++;
+   $('scanned').textContent=`${done} / ${items.length}`;
+   $('progress').style.width=(done/items.length*100)+'%';
+   $('scanStatus').textContent=`فحص ${done} من ${items.length} — نجح ${success}، تعذر ${failedPairs}`;
+  }
+ }
+ await Promise.all(Array.from({length:limit},worker));
+ return {done,success,failed:failedPairs};
+}
 function fourHourAnalysis(k){let c=k.map(x=>+x[4]),v=k.map(x=>+x[5]);let end=c.length-2; // تجاهل الشمعة الحالية غير المكتملة
 let cc=c.slice(0,end+1),vv=v.slice(0,end+1),m=macdData(c),rsi=calcRSI(cc),e50=ema(cc,50),price=cc.at(-1),volNow=vv.at(-1),volAvg=mean(vv.slice(-21,-1)),volRatio=volAvg?volNow/volAvg:0;
 let widths=[];for(let i=Math.max(19,cc.length-55);i<cc.length;i++)widths.push(bbWidth(cc,i));let currentWidth=widths.at(-1),squeeze=currentWidth<=percentile(widths.slice(0,-1),.35);
@@ -49,12 +82,52 @@ let early=points>=4&&emaTrend&&rsiOk&&quiet;
 return {price,rsi,volRatio,squeeze,bbWidth:currentWidth,obvUp,higherLows,macImproving,emaTrend,macd:m,early,points,score:Math.round(points/8*100)};}
 function oneHourAnalysis(k){let c=k.map(x=>+x[4]),v=k.map(x=>+x[5]),end=c.length-2,cc=c.slice(0,end+1),vv=v.slice(0,end+1),m=macdData(c),rsi=calcRSI(cc),high20=Math.max(...cc.slice(-21,-1)),volAvg=mean(vv.slice(-21,-1)),volRatio=volAvg?vv.at(-1)/volAvg:0,close=cc.at(-1),near=close>=high20*.985&&close<=high20*1.01&&m.hist>m.histPrev,breakout=close>high20&&volRatio>=1.5&&m.positive;return {rsi,volRatio,near,breakout,high20};}
 async function analyze(pair){let [k4,k1]=await Promise.all([getJSON(`${API}/klines?symbol=${pair.symbol}&interval=4h&limit=100`),getJSON(`${API}/klines?symbol=${pair.symbol}&interval=1h&limit=100`)]);let h=fourHourAnalysis(k4),q=oneHourAnalysis(k1);let status=h.early?(q.breakout?'breakout':q.near?'near':'early'):'none';return {...pair,...h,hour:q,status,score:Math.min(100,h.score+(q.near?5:0)+(q.breakout?10:0)),change:+pair.priceChangePercent};}
-function notify(title,body,tag){if(Notification.permission!=='granted')return;try{if('serviceWorker'in navigator){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag,icon:'icon.svg',badge:'icon.svg'})).catch(()=>new Notification(title,{body,tag}))}else new Notification(title,{body,tag})}catch(e){console.log('Notification unavailable',e)}}
+function notify(title,body,tag){if(!('Notification'in window)||Notification.permission!=='granted')return;try{if('serviceWorker'in navigator){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag,icon:'icon.svg',badge:'icon.svg'})).catch(()=>{if('Notification'in window)new Notification(title,{body,tag})})}else if('Notification'in window)new Notification(title,{body,tag})}catch(e){console.log('Notification unavailable',e)}}
 function checkAlerts(rows){for(let x of rows){if(x.status==='none')continue;let old=lastAlerts.get(x.symbol)||'none';if(old!==x.status){let title=x.status==='breakout'?'اختراق فني: '+x.symbol:x.status==='near'?'اقتراب من الاختراق: '+x.symbol:'تجميع محتمل: '+x.symbol;let body=x.status==='breakout'?'تأكد اختراق الساعة بحجم تداول مرتفع. راجع الرسم والمخاطرة.':x.status==='near'?'السعر يقترب من قمة الساعة مع تحسن الزخم.':'ظهرت عدة إشارات تجميع محتملة على إطار 4 ساعات.';notify(title,body,x.symbol+'-'+x.status)}lastAlerts.set(x.symbol,x.status)}}
 function render(){let f=$('filter').value;let rows=latest.filter(x=>f==='all'?x.status!=='none':f==='early'?x.status==='early':x.status==='near'||x.status==='breakout').sort((a,b)=>b.score-a.score);$('rows').innerHTML=rows.length?rows.map(x=>`<tr><td class="coin">${x.baseAsset}<div class="muted" style="font-size:10px">${x.symbol}</div></td><td>${fmt(x.lastPrice,x.lastPrice<1?7:4)}</td><td class="${x.change>=0?'green':'red'}">${x.change>=0?'+':''}${fmt(x.change,2)}%</td><td>${fmt(x.rsi,1)}</td><td>${fmt(x.volRatio,2)}×</td><td class="${x.obvUp?'green':'muted'}">${x.obvUp?'يتزايد':'غير واضح'}</td><td class="${x.squeeze?'yellow':'muted'}">${x.squeeze?'انكماش':'طبيعي'}</td><td class="${x.macImproving?'green':'muted'}">${x.macImproving?'يتحسن':'محايد'}</td><td>${x.hour.breakout?'<span class="badge bblue">اختراق</span>':x.hour.near?'<span class="badge byellow">قرب القمة</span>':'—'}</td><td><b>${x.score}/100</b></td><td><span class="badge ${x.status==='breakout'?'bgreen':x.status==='near'?'bblue':'byellow'}">${x.status==='breakout'?'اختراق مؤكد فنياً':x.status==='near'?'اقتراب اختراق':'تجميع محتمل'}</span></td></tr>`).join(''):'<tr><td colspan="11" class="empty">لا توجد فرص مطابقة حالياً. لا نحتاج إلى إجبار السوق على إعطاء إشارة.</td></tr>'}
-async function scan(){if(scanBusy)return;scanBusy=true;$('scanBtn').disabled=true;$('scanStatus').textContent='جاري جلب بيانات السوق';$('progress').style.width='2%';try{let [tickers,info]=await Promise.all([getJSON(`${API}/ticker/24hr`),getJSON(`${API}/exchangeInfo`)]);let valid=new Set(info.symbols.filter(s=>s.status==='TRADING'&&s.isSpotTradingAllowed&&s.quoteAsset==='USDT').map(s=>s.symbol));let pairs=tickers.filter(t=>valid.has(t.symbol)).filter(t=>{let b=t.symbol.slice(0,-4);return !stable.has(b)&&!skipSuffix.some(s=>b.endsWith(s))&&+t.quoteVolume>0}).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,50).map(t=>({symbol:t.symbol,baseAsset:t.symbol.slice(0,-4),lastPrice:+t.lastPrice,priceChangePercent:+t.priceChangePercent}));$('scanned').textContent=pairs.length;let out=await pool(pairs,5,analyze);latest=out.filter(x=>!x.error);$('earlyCount').textContent=latest.filter(x=>x.status==='early').length;$('confirmCount').textContent=latest.filter(x=>x.status==='near'||x.status==='breakout').length;render();checkAlerts(latest);$('lastScan').textContent=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});$('connection').textContent='● متصل ببيانات Binance العامة';$('connection').style.color='var(--green)'}catch(e){$('connection').textContent='● تعذر الاتصال';$('connection').style.color='var(--red)';$('scanStatus').textContent='خطأ: '+e.message;$('rows').innerHTML=`<tr><td colspan="11" class="empty">تعذر جلب البيانات: ${e.message}</td></tr>`}finally{scanBusy=false;$('scanBtn').disabled=false;$('progress').style.width='100%'}}
+async function scan(){
+ if(scanBusy)return;
+ scanBusy=true;latest=[];failedPairs=0;
+ $('scanBtn').disabled=true;$('scanStatus').textContent='جاري الاتصال بـ Binance...';
+ $('connection').textContent='● جارٍ الاتصال';$('connection').style.color='var(--yellow)';
+ $('scanned').textContent='0 / 50';$('earlyCount').textContent='0';$('confirmCount').textContent='0';
+ $('lastScan').textContent='—';$('progress').style.width='1%';
+ $('rows').innerHTML='<tr><td colspan="11" class="empty">جارٍ جلب بيانات السوق وتحليل العملات...</td></tr>';
+ try{
+  const [tickers,info]=await Promise.all([getJSON('/ticker/24hr'),getJSON('/exchangeInfo')]);
+  const valid=new Set(info.symbols.filter(s=>s.status==='TRADING'&&s.isSpotTradingAllowed&&s.quoteAsset==='USDT').map(s=>s.symbol));
+  const pairs=tickers.filter(t=>valid.has(t.symbol)).filter(t=>{
+   const b=t.symbol.slice(0,-4);
+   return !stable.has(b)&&!skipSuffix.some(s=>b.endsWith(s))&&+t.quoteVolume>0;
+  }).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,50)
+   .map(t=>({symbol:t.symbol,baseAsset:t.symbol.slice(0,-4),lastPrice:+t.lastPrice,priceChangePercent:+t.priceChangePercent}));
+  $('connection').textContent='● متصل — جاري تحليل الأزواج';$('connection').style.color='var(--green)';
+  $('scanned').textContent=`0 / ${pairs.length}`;
+  const result=await pool(pairs,4,analyze);
+  latest.sort((a,b)=>b.score-a.score);
+  $('earlyCount').textContent=latest.filter(x=>x.status==='early').length;
+  $('confirmCount').textContent=latest.filter(x=>x.status==='near'||x.status==='breakout').length;
+  render();checkAlerts(latest);
+  $('lastScan').textContent=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+  if(result.failed===0){
+   $('connection').textContent='● متصل ببيانات Binance';$('connection').style.color='var(--green)';
+   $('scanStatus').textContent=`اكتمل الفحص بنجاح: ${result.success} زوجاً`;
+  }else{
+   $('connection').textContent='● متصل جزئياً';$('connection').style.color='var(--yellow)';
+   $('scanStatus').textContent=`اكتمل جزئياً: نجح ${result.success} وتعذر ${result.failed} من ${pairs.length}`;
+  }
+  $('scanned').textContent=`${result.done} / ${pairs.length}`;
+ }catch(e){
+  $('connection').textContent='● تعذر الاتصال';$('connection').style.color='var(--red)';
+  $('scanStatus').textContent='فشل جلب قائمة السوق: '+e.message;
+  $('rows').innerHTML=`<tr><td colspan="11" class="empty">تعذر جلب بيانات السوق. تحقق من الإنترنت ثم أعد المحاولة. (${e.message})</td></tr>`;
+ }finally{
+  scanBusy=false;$('scanBtn').disabled=false;
+  if($('progress').style.width!=='100%')$('progress').style.width='100%';
+ }
+}
 $('scanBtn').onclick=scan;$('filter').onchange=render;
-$('notifyBtn').onclick=async()=>{if(!('Notification'in window)){alert('هذا المتصفح لا يدعم إشعارات الويب.');return}if(!window.isSecureContext){alert('يجب فتح الموقع عبر HTTPS.');return}if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){alert('على iPhone يجب أولاً فتح الموقع في Safari ثم مشاركة ← إضافة إلى الشاشة الرئيسية، وبعدها افتح التطبيق من الأيقونة وفعّل التنبيهات.');return}try{let p=await Notification.requestPermission();if(p==='granted'){if('serviceWorker'in navigator){let reg=await navigator.serviceWorker.ready;await reg.showNotification('تم تفعيل تنبيهات Crypto Trend Scanner',{body:'ستظهر التنبيهات عند اكتشاف حالة جديدة أثناء عمل الماسح.',icon:'icon.svg'})}else new Notification('تم تفعيل التنبيهات')}else alert('لم يتم السماح بالإشعارات. يمكنك تغيير الإذن من إعدادات الموقع.')}catch(e){alert('تعذر تفعيل الإشعارات: '+e.message)}};
+$('notifyBtn').onclick=async()=>{if(!('Notification'in window)){alert('هذا المتصفح أو وضع التصفح الحالي لا يوفّر واجهة إشعارات الويب. استخدم التطبيق المضاف إلى الشاشة الرئيسية على iPhone، أو حدّث iOS.');return}if(!window.isSecureContext){alert('يجب فتح الموقع عبر HTTPS.');return}if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){alert('على iPhone يجب أولاً فتح الموقع في Safari ثم مشاركة ← إضافة إلى الشاشة الرئيسية، وبعدها افتح التطبيق من الأيقونة وفعّل التنبيهات.');return}try{let p=await Notification.requestPermission();if(p==='granted'){if('serviceWorker'in navigator){let reg=await navigator.serviceWorker.ready;await reg.showNotification('تم تفعيل تنبيهات Crypto Trend Scanner',{body:'ستظهر التنبيهات عند اكتشاف حالة جديدة أثناء عمل الماسح.',icon:'icon.svg'})}else new Notification('تم تفعيل التنبيهات')}else alert('لم يتم السماح بالإشعارات. يمكنك تغيير الإذن من إعدادات الموقع.')}catch(e){alert('تعذر تفعيل الإشعارات: '+e.message)}};
 $('autoBtn').onclick=()=>{if(autoTimer){clearInterval(autoTimer);autoTimer=null;clearInterval(countdown);$('autoBtn').textContent='تفعيل الفحص كل 5 دقائق';$('timer').textContent='التحديث التلقائي متوقف';return}scan();let rem=300;$('autoBtn').textContent='إيقاف الفحص التلقائي';countdown=setInterval(()=>{rem--;if(rem<=0)rem=300;$('timer').textContent=`الفحص التالي خلال ${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`},1000);autoTimer=setInterval(()=>{rem=300;scan()},300000)};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(console.error);
 </script></body></html>
