@@ -1,0 +1,14 @@
+{
+  "id": "/crypto-trend-scanner/",
+  "name": "Crypto Trend Scanner",
+  "short_name": "Trend Scanner",
+  "description": "ماسح فني مبكر للعملات الرقمية على Binance Spot",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
