@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Crypto Trend Scanner</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--line:#26364d;--text:#edf3fb;--muted:#9fb0c5;--green:#24c58a;--yellow:#f4c45e;--red:#ff6b75;--blue:#70a9ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#0b1220,#101b2c 55%,#0b1220);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+.wrap{max-width:1200px;margin:auto;padding:22px 16px 48px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:clamp(23px,4vw,34px);margin:0 0 6px}.sub{color:var(--muted);font-size:14px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:8px 13px;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.card,.box{background:rgba(18,29,46,.94);border:1px solid var(--line);border-radius:16px;padding:15px}
+.k{font-size:12px;color:var(--muted);margin-bottom:8px}.v{font-size:23px;font-weight:750}.small{font-size:12px;color:var(--muted);margin-top:4px}
+.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0}
+button,select{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:var(--panel2);color:var(--text);font:inherit}
+button{cursor:pointer;font-weight:650}button.primary{background:#2466c4;border-color:#347bdc}button:disabled{opacity:.55;cursor:wait}
+.note{color:var(--muted);font-size:12px;line-height:1.7}
+.progress{height:6px;background:#24334a;border-radius:99px;overflow:hidden;margin:10px 0 16px}.bar{height:100%;width:0;background:linear-gradient(90deg,#4b91ff,#24c58a);transition:width .2s}
+.tablebox{overflow:auto;padding:0}.tablehead{padding:15px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;min-width:850px}th,td{text-align:right;padding:12px 13px;border-top:1px solid var(--line);font-size:13px;white-space:nowrap}th{color:var(--muted);font-weight:600;background:#111b2b;position:sticky;top:0}
+.coin{font-weight:750;direction:ltr;text-align:right}.muted{color:var(--muted)}.green{color:var(--green)}.yellow{color:var(--yellow)}.red{color:var(--red)}
+.badge{display:inline-block;border-radius:99px;padding:5px 9px;font-size:11px;font-weight:700;background:#25364d;color:#dce8f7}.bgreen{background:#123c34;color:#5ce0b1}.byellow{background:#493b1e;color:#ffda83}.bred{background:#48242c;color:#ff9da4}
+.empty{text-align:center;padding:32px;color:var(--muted)}.footer{margin-top:16px}.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:var(--muted)}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.wrap{padding:16px 10px 36px}.v{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top">
+  <div><h1>Crypto Trend Scanner</h1><div class="sub">ماسح فني للعملات الفورية — Binance Spot / USDT</div></div>
+  <div class="pill" id="connection">● غير متصل بعد</div>
+ </div>
+ <div class="grid">
+  <div class="card"><div class="k">الأزواج المفحوصة</div><div class="v" id="scanned">—</div><div class="small">أعلى 50 زوجاً حسب حجم تداول 24 ساعة</div></div>
+  <div class="card"><div class="k">مرشحة للمراقبة</div><div class="v yellow" id="watchCount">—</div><div class="small">توجد إشارات إيجابية غير مكتملة</div></div>
+  <div class="card"><div class="k">تأكيد فني</div><div class="v green" id="confirmedCount">—</div><div class="small">تحققت شروط الاختراق والتأكيد</div></div>
+  <div class="card"><div class="k">آخر فحص</div><div class="v" style="font-size:17px" id="lastScan">—</div><div class="small" id="scanStatus">جاهز للفحص</div></div>
+ </div>
+ <div class="box">
+  <div class="controls">
+   <button class="primary" id="scanBtn">ابدأ الفحص الآن</button>
+   <button id="autoBtn">تفعيل الفحص كل 5 دقائق</button>
+   <button id="notifyBtn">تفعيل إشعارات المتصفح</button>
+   <select id="filter"><option value="all">كل النتائج</option><option value="confirmed">تأكيد فني فقط</option><option value="watch">تحت المراقبة فقط</option></select>
+   <span class="pill" id="timer">التحديث التلقائي متوقف</span>
+  </div>
+  <div class="progress"><div class="bar" id="progress"></div></div>
+  <div class="note">يفحص النظام إطار الساعة وإطار 4 ساعات. قد يستغرق الفحص دقيقة أو أكثر بحسب استجابة Binance. اترك الصفحة مفتوحة لاستمرار الفحص والإشعارات.</div>
+ </div>
+ <div class="box tablebox" style="margin-top:14px">
+  <div class="tablehead"><strong>نتائج الفحص</strong><span class="note">الترتيب حسب القوة الفنية، وليس احتمال الربح</span></div>
+  <div style="overflow:auto">
+   <table><thead><tr><th>العملة</th><th>السعر</th><th>التغير 24س</th><th>RSI 1س</th><th>حجم التداول ×</th><th>MACD</th><th>اتجاه 4س</th><th>القوة الفنية</th><th>الحالة</th></tr></thead>
+   <tbody id="rows"><tr><td colspan="9" class="empty">اضغط «ابدأ الفحص الآن» لجلب بيانات السوق الحية.</td></tr></tbody></table>
+  </div>
+ </div>
+ <div class="box footer">
+  <strong>كيف تُقرأ الإشارات؟</strong>
+  <div class="legend"><span class="green">● تأكيد فني:</span> اختراق وإغلاق فوق قمة 20 شمعة مع حجم تداول قوي وتوافق الاتجاه.</div>
+  <div class="legend"><span class="yellow">● تحت المراقبة:</span> بعض شروط الاتجاه والزخم متوفرة، لكن لا يوجد تأكيد كامل.</div>
+  <p class="note">مهم: هذه أداة فرز ومراقبة وليست توصية شراء أو ضماناً للربح. النتيجة الفنية لا تعني أن السعر سيواصل الصعود. تحقّق من الدعم والمقاومة ووقف الخسارة يدوياً قبل أي صفقة. لا تنفذ الأداة أي تداولات ولا تطلب مفاتيح API أو بيانات حسابك.</p>
+  <p class="note">ملاحظة تقنية: «أعلى 50» هنا تعني أعلى 50 زوج USDT من حيث قيمة التداول خلال 24 ساعة، بعد استبعاد العملات المستقرة والرموز ذات الرافعة؛ وليس أعلى 50 حسب القيمة السوقية.</p>
+ </div>
+</div>
+<script>
+const API='https://api.binance.com/api/v3';
+const $=id=>document.getElementById(id);
+let autoTimer=null, countdown=null, lastConfirmed=new Set(), scanBusy=false;
+const stable=new Set(['USDC','FDUSD','TUSD','USDP','DAI','USDE','USDS','BUSD','EUR','TRY','BRL','BIDR','UAH','AUD','GBP']);
+const skipSuffix=['UP','DOWN','BULL','BEAR'];
+function fmt(n,d=4){if(!Number.isFinite(n))return '—';return n.toLocaleString('en-US',{maximumFractionDigits:d});}
+function mean(a){return a.reduce((x,y)=>x+y,0)/a.length;}
+function emaSeries(a,p){let out=[],k=2/(p+1),e=a[0];for(let i=0;i<a.length;i++){e=i===0?a[0]:a[i]*k+e*(1-k);out.push(e)}return out;}
+function rsi(a,p=14){if(a.length<=p)return NaN;let gains=0,loss=0;for(let i=1;i<=p;i++){let d=a[i]-a[i-1];if(d>0)gains+=d;else loss-=d;}let ag=gains/p,al=loss/p;for(let i=p+1;i<a.length;i++){let d=a[i]-a[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p;}return al===0?100:100-100/(1+ag/al);}
+function calc(closes,volumes){
+ const e12=emaSeries(closes,12),e26=emaSeries(closes,26),mac=e12.map((v,i)=>v-e26[i]),sig=emaSeries(mac.slice(25),9);
+ const signal=Array(25).fill(NaN).concat(sig),i=closes.length-2;
+ const hist=mac[i]-signal[i],prevHist=mac[i-1]-signal[i-1];
+ const r=rsi(closes.slice(0,-1),14);
+ const vNow=volumes[volumes.length-2],vAvg=mean(volumes.slice(-22,-2));
+ const high20=Math.max(...closes.slice(-22,-2));
+ const low20=Math.min(...closes.slice(-22,-2));
+ const bb=closes.slice(-21,-1),m=mean(bb),sd=Math.sqrt(mean(bb.map(x=>(x-m)**2)));
+ return {close:closes[i],rsi:r,macd:mac[i],signal:signal[i],hist,prevHist,volRatio:vAvg? vNow/vAvg:0,high20,low20,bbWidth:m?4*sd/m:0,
+   cross:mac[i]>signal[i]&&mac[i-1]<=signal[i-1],histUp:hist>prevHist};
+}
+async function getJSON(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+async function pool(items,limit,fn){let ix=0,done=0,out=[];async function worker(){while(true){let i=ix++;if(i>=items.length)return;try{out[i]=await fn(items[i],i)}catch(e){out[i]={error:e.message,symbol:items[i].symbol};}done++;$('progress').style.width=(done/items.length*100)+'%';$('scanStatus').textContent=`تم فحص ${done} من ${items.length}`;}}await Promise.all(Array.from({length:limit},worker));return out;}
+async function analyze(pair){
+ const [k1,k4]=await Promise.all([
+  getJSON(`${API}/klines?symbol=${pair.symbol}&interval=1h&limit=100`),
+  getJSON(`${API}/klines?symbol=${pair.symbol}&interval=4h&limit=100`)
+ ]);
+ const c1=k1.map(x=>+x[4]),v1=k1.map(x=>+x[5]),c4=k4.map(x=>+x[4]);
+ const a=calc(c1,v1),ema4=emaSeries(c4.slice(0,-1),50),last4=c4[c4.length-2];
+ const trend4=last4>ema4.at(-1)&&ema4.at(-1)>ema4.at(-5);
+ const breakout=a.close>a.high20,notChasing=(a.close/c1[c1.length-5]-1)<0.045;
+ const macOk=a.cross|| (a.macd>a.signal&&a.histUp);
+ const rsiOk=a.rsi>=45&&a.rsi<=68;
+ const volOk=a.volRatio>=1.3;
+ const watch=trend4&&macOk&&rsiOk&&(volOk||a.histUp)&&notChasing;
+ const confirmed=watch&&breakout&&a.volRatio>=1.5;
+ let score=0;score+=trend4?25:0;score+=macOk?20:0;score+=rsiOk?15:0;score+=a.volRatio>=1.5?20:a.volRatio>=1.3?12:0;score+=breakout?15:0;score+=notChasing?5:0;
+ return {...pair,...a,trend4,watch,confirmed,score,change:+pair.priceChangePercent};
+}
+function render(results){
+ const f=$('filter').value;let list=results.filter(x=>!x.error).filter(x=>f==='all'?x.watch||x.confirmed:f==='confirmed'?x.confirmed:x.watch).sort((a,b)=>b.score-a.score);
+ $('rows').innerHTML=list.length?list.map(x=>`<tr>
+ <td class="coin">${x.baseAsset}<div class="muted" style="font-size:10px">${x.symbol}</div></td>
+ <td>${fmt(x.lastPrice, x.lastPrice<1?6:3)}</td><td class="${x.change>=0?'green':'red'}">${x.change>=0?'+':''}${fmt(x.change,2)}%</td>
+ <td>${fmt(x.rsi,1)}</td><td>${fmt(x.volRatio,2)}×</td>
+ <td class="${x.macd>x.signal?'green':'red'}">${x.cross?'تقاطع جديد':x.macd>x.signal?'إيجابي':'سلبي'}</td>
+ <td class="${x.trend4?'green':'red'}">${x.trend4?'صاعد':'غير مؤكد'}</td>
+ <td><strong>${x.score}/100</strong></td>
+ <td><span class="badge ${x.confirmed?'bgreen':'byellow'}">${x.confirmed?'تأكيد فني':'تحت المراقبة'}</span></td></tr>`).join(''):'<tr><td colspan="9" class="empty">لا توجد عملات مطابقة حالياً. هذا طبيعي؛ لا حاجة لفرض صفقة.</td></tr>';
+}
+let latest=[];
+async function scan(){
+ if(scanBusy)return;scanBusy=true;$('scanBtn').disabled=true;$('scanStatus').textContent='جاري جلب أزواج التداول...';$('progress').style.width='2%';
+ try{
+  const [tickers,info]=await Promise.all([getJSON(`${API}/ticker/24hr`),getJSON(`${API}/exchangeInfo`)]);
+  const valid=new Set(info.symbols.filter(s=>s.status==='TRADING'&&s.isSpotTradingAllowed&&s.quoteAsset==='USDT').map(s=>s.symbol));
+  const pairs=tickers.filter(t=>valid.has(t.symbol)).filter(t=>{let b=t.symbol.slice(0,-4);return !stable.has(b)&&!skipSuffix.some(s=>b.endsWith(s))&&+t.quoteVolume>0;})
+   .sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,50).map(t=>({symbol:t.symbol,baseAsset:t.symbol.slice(0,-4),lastPrice:+t.lastPrice,priceChangePercent:+t.priceChangePercent}));
+  $('scanned').textContent=pairs.length;
+  const results=await pool(pairs,5,analyze);latest=results.filter(x=>!x.error);
+  $('watchCount').textContent=latest.filter(x=>x.watch&&!x.confirmed).length;
+  $('confirmedCount').textContent=latest.filter(x=>x.confirmed).length;
+  render(latest);$('lastScan').textContent=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+  $('connection').textContent='● متصل ببيانات Binance العامة';$('connection').style.color='var(--green)';
+  const nowConfirmed=new Set(latest.filter(x=>x.confirmed).map(x=>x.symbol));
+  for(const s of nowConfirmed){if(!lastConfirmed.has(s)&&Notification.permission==='granted')new Notification('تأكيد فني: '+s,{body:'اكتملت شروط الماسح الفني. راجع الرسم البياني يدوياً قبل أي قرار.'});}
+  lastConfirmed=nowConfirmed;
+ }catch(e){$('connection').textContent='● تعذر الاتصال';$('connection').style.color='var(--red)';$('scanStatus').textContent='خطأ: '+e.message;$('rows').innerHTML=`<tr><td colspan="9" class="empty">تعذر جلب البيانات. تحقق من اتصال الإنترنت أو توفر Binance API في منطقتك ثم أعد المحاولة.<br>${e.message}</td></tr>`;}
+ finally{scanBusy=false;$('scanBtn').disabled=false;$('progress').style.width='100%';}
+}
+$('scanBtn').addEventListener('click',scan);
+$('filter').addEventListener('change',()=>render(latest));
+$('notifyBtn').addEventListener('click',async()=>{if(!('Notification'in window)){alert('المتصفح لا يدعم إشعارات سطح المكتب.');return;}let p=await Notification.requestPermission();$('notifyBtn').textContent=p==='granted'?'الإشعارات مفعّلة':'تعذر تفعيل الإشعارات';});
+$('autoBtn').addEventListener('click',()=>{if(autoTimer){clearInterval(autoTimer);autoTimer=null;clearInterval(countdown);$('autoBtn').textContent='تفعيل الفحص كل 5 دقائق';$('timer').textContent='التحديث التلقائي متوقف';return;}scan();let remaining=300;$('autoBtn').textContent='إيقاف الفحص التلقائي';countdown=setInterval(()=>{remaining--;if(remaining<=0)remaining=300;$('timer').textContent=`الفحص التالي خلال ${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`;},1000);autoTimer=setInterval(()=>{remaining=300;scan();},300000);});
+</script>
+</body>
+</html>
