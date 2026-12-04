@@ -37,8 +37,8 @@ function percentile(a,p){let s=[...a].sort((x,y)=>x-y);return s[Math.min(s.lengt
 async function getJSON(path){
  let lastError;
  for(const host of API_HOSTS){
-  for(let attempt=0;attempt<2;attempt++){
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  for(let attempt=0;attempt<1;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
    try{
     const response=await fetch(host+path,{signal:controller.signal,cache:'no-store'});
     if(!response.ok)throw Error('HTTP '+response.status);
@@ -81,7 +81,17 @@ let points=[squeeze,obvUp,higherLows,macImproving,emaTrend,rsiOk,quiet,volRatio>
 let early=points>=4&&emaTrend&&rsiOk&&quiet;
 return {price,rsi,volRatio,squeeze,bbWidth:currentWidth,obvUp,higherLows,macImproving,emaTrend,macd:m,early,points,score:Math.round(points/8*100)};}
 function oneHourAnalysis(k){let c=k.map(x=>+x[4]),v=k.map(x=>+x[5]),end=c.length-2,cc=c.slice(0,end+1),vv=v.slice(0,end+1),m=macdData(c),rsi=calcRSI(cc),high20=Math.max(...cc.slice(-21,-1)),volAvg=mean(vv.slice(-21,-1)),volRatio=volAvg?vv.at(-1)/volAvg:0,close=cc.at(-1),near=close>=high20*.985&&close<=high20*1.01&&m.hist>m.histPrev,breakout=close>high20&&volRatio>=1.5&&m.positive;return {rsi,volRatio,near,breakout,high20};}
-async function analyze(pair){let [k4,k1]=await Promise.all([getJSON(`${API}/klines?symbol=${pair.symbol}&interval=4h&limit=100`),getJSON(`${API}/klines?symbol=${pair.symbol}&interval=1h&limit=100`)]);let h=fourHourAnalysis(k4),q=oneHourAnalysis(k1);let status=h.early?(q.breakout?'breakout':q.near?'near':'early'):'none';return {...pair,...h,hour:q,status,score:Math.min(100,h.score+(q.near?5:0)+(q.breakout?10:0)),change:+pair.priceChangePercent};}
+async function analyze(pair){
+ const symbol=encodeURIComponent(pair.symbol);
+ const [k4,k1]=await Promise.all([
+  getJSON(`/klines?symbol=${symbol}&interval=4h&limit=100`),
+  getJSON(`/klines?symbol=${symbol}&interval=1h&limit=100`)
+ ]);
+ if(!Array.isArray(k4)||k4.length<60||!Array.isArray(k1)||k1.length<60)throw Error('بيانات الشموع غير مكتملة');
+ const h=fourHourAnalysis(k4),q=oneHourAnalysis(k1);
+ const status=h.early?(q.breakout?'breakout':q.near?'near':'early'):'none';
+ return {...pair,...h,hour:q,status,score:Math.min(100,h.score+(q.near?5:0)+(q.breakout?10:0)),change:+pair.priceChangePercent};
+}
 function notify(title,body,tag){if(!('Notification'in window)||Notification.permission!=='granted')return;try{if('serviceWorker'in navigator){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag,icon:'icon.svg',badge:'icon.svg'})).catch(()=>{if('Notification'in window)new Notification(title,{body,tag})})}else if('Notification'in window)new Notification(title,{body,tag})}catch(e){console.log('Notification unavailable',e)}}
 function checkAlerts(rows){for(let x of rows){if(x.status==='none')continue;let old=lastAlerts.get(x.symbol)||'none';if(old!==x.status){let title=x.status==='breakout'?'اختراق فني: '+x.symbol:x.status==='near'?'اقتراب من الاختراق: '+x.symbol:'تجميع محتمل: '+x.symbol;let body=x.status==='breakout'?'تأكد اختراق الساعة بحجم تداول مرتفع. راجع الرسم والمخاطرة.':x.status==='near'?'السعر يقترب من قمة الساعة مع تحسن الزخم.':'ظهرت عدة إشارات تجميع محتملة على إطار 4 ساعات.';notify(title,body,x.symbol+'-'+x.status)}lastAlerts.set(x.symbol,x.status)}}
 function render(){let f=$('filter').value;let rows=latest.filter(x=>f==='all'?x.status!=='none':f==='early'?x.status==='early':x.status==='near'||x.status==='breakout').sort((a,b)=>b.score-a.score);$('rows').innerHTML=rows.length?rows.map(x=>`<tr><td class="coin">${x.baseAsset}<div class="muted" style="font-size:10px">${x.symbol}</div></td><td>${fmt(x.lastPrice,x.lastPrice<1?7:4)}</td><td class="${x.change>=0?'green':'red'}">${x.change>=0?'+':''}${fmt(x.change,2)}%</td><td>${fmt(x.rsi,1)}</td><td>${fmt(x.volRatio,2)}×</td><td class="${x.obvUp?'green':'muted'}">${x.obvUp?'يتزايد':'غير واضح'}</td><td class="${x.squeeze?'yellow':'muted'}">${x.squeeze?'انكماش':'طبيعي'}</td><td class="${x.macImproving?'green':'muted'}">${x.macImproving?'يتحسن':'محايد'}</td><td>${x.hour.breakout?'<span class="badge bblue">اختراق</span>':x.hour.near?'<span class="badge byellow">قرب القمة</span>':'—'}</td><td><b>${x.score}/100</b></td><td><span class="badge ${x.status==='breakout'?'bgreen':x.status==='near'?'bblue':'byellow'}">${x.status==='breakout'?'اختراق مؤكد فنياً':x.status==='near'?'اقتراب اختراق':'تجميع محتمل'}</span></td></tr>`).join(''):'<tr><td colspan="11" class="empty">لا توجد فرص مطابقة حالياً. لا نحتاج إلى إجبار السوق على إعطاء إشارة.</td></tr>'}
@@ -114,7 +124,7 @@ async function scan(){
    $('scanStatus').textContent=`اكتمل الفحص بنجاح: ${result.success} زوجاً`;
   }else{
    $('connection').textContent='● متصل جزئياً';$('connection').style.color='var(--yellow)';
-   $('scanStatus').textContent=`اكتمل جزئياً: نجح ${result.success} وتعذر ${result.failed} من ${pairs.length}`;
+   $('scanStatus').textContent=`اكتمل جزئياً: نجح ${result.success} وتعذر ${result.failed} من ${pairs.length}. النتائج المعروضة مبنية على الأزواج الناجحة فقط.`;
   }
   $('scanned').textContent=`${result.done} / ${pairs.length}`;
  }catch(e){
