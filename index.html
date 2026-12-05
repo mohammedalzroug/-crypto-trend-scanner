@@ -12,21 +12,23 @@
 <body><div class="wrap">
 <div class="top"><div><h1>Crypto Trend Scanner</h1><div class="sub">ماسح مبكر للعملات الفورية — Binance Spot / USDT</div></div><div class="pill" id="connection">● غير متصل بعد</div></div>
 <div class="grid">
-<div class="card"><div class="k">الأزواج المفحوصة</div><div class="v" id="scanned">—</div><div class="small">أعلى 50 زوجاً حسب قيمة تداول 24 ساعة</div></div>
+<div class="card"><div class="k">اتجاه البيتكوين BTC</div><div class="v" id="btcRegime">—</div><div class="small" id="btcDetails">سيُحلل قبل تقييم العملات</div></div>
+<div class="card"><div class="k">الأزواج المفحوصة</div><div class="v" id="scanned">—</div><div class="small">أعلى 50 + أولوية خاصة لـ ZECUSDT</div></div>
 <div class="card"><div class="k">تجميع محتمل – 4 ساعات</div><div class="v yellow" id="earlyCount">—</div><div class="small">إشارات مبكرة تستحق المراقبة</div></div>
 <div class="card"><div class="k">اقتراب / تأكيد – ساعة</div><div class="v green" id="confirmCount">—</div><div class="small">توقيت الدخول يحتاج مراجعة الرسم</div></div>
 <div class="card"><div class="k">آخر فحص</div><div class="v" style="font-size:17px" id="lastScan">—</div><div class="small" id="scanStatus">جاهز للفحص</div></div></div>
 <div class="box"><div class="sectiontitle">إعدادات الماسح والتنبيهات</div><div class="controls">
 <button class="primary" id="scanBtn">ابدأ الفحص الآن</button><button id="testBtn">اختبار اتصال BTC</button><button id="autoBtn">تفعيل الفحص كل 5 دقائق</button><button id="notifyBtn">تفعيل تنبيهات Safari</button>
-<select id="filter"><option value="all">كل الفرص</option><option value="early">تجميع محتمل فقط</option><option value="near">اقتراب / تأكيد فقط</option></select><span class="pill" id="timer">التحديث التلقائي متوقف</span></div>
+<select id="filter"><option value="all">كل الفرص</option><option value="early">تجميع محتمل فقط</option><option value="near">اقتراب / تأكيد فقط</option><option value="distribution">توزيع / خروج</option></select><span class="pill" id="timer">التحديث التلقائي متوقف</span></div>
 <div class="progress"><div class="bar" id="progress"></div></div>
+<div class="note" id="btcRiskNote">تأثير BTC: لم يتم التحليل بعد.</div>
 <div class="note" id="notifyHelp">على iPhone: أضف الموقع إلى الشاشة الرئيسية أولاً، ثم افتحه من الأيقونة واضغط تفعيل التنبيهات. تنبيهات هذه النسخة تعمل أثناء بقاء التطبيق مفتوحاً ونشطاً؛ التنبيه أثناء إغلاق التطبيق يحتاج خادم Web Push إضافياً.</div>
-<div class="alertbox note"><b>منهج التحليل:</b> إطار 4 ساعات لاكتشاف التجميع المبكر (Bollinger squeeze + OBV + MACD + القيعان + EMA50). إطار الساعة يستخدم فقط لمراقبة اقتراب الاختراق وتأكيده، وليس لاكتشاف التجميع.</div></div>
-<div class="box tablebox" style="margin-top:14px"><div class="tablehead"><strong>العملات المرشحة</strong><span class="note">درجة فنية وليست احتمالاً إحصائياً للربح</span></div><div style="overflow:auto"><table><thead><tr><th>العملة</th><th>السعر</th><th>التغير 24س</th><th>RSI 4س</th><th>حجم 4س ×</th><th>OBV</th><th>Bollinger</th><th>MACD 4س</th><th>إشارة الساعة</th><th>الدرجة</th><th>الحالة</th></tr></thead><tbody id="rows"><tr><td colspan="11" class="empty">اضغط «ابدأ الفحص الآن» لجلب بيانات السوق.</td></tr></tbody></table></div></div>
-<div class="box footer"><strong>فهم الحالات</strong><div class="legend"><span class="yellow">● تجميع محتمل:</span> عدة إشارات مبكرة متوافقة على 4 ساعات، وليست دعوة للشراء.</div><div class="legend"><span class="green">● اقتراب اختراق:</span> ظهرت إشارات زخم على الساعة قرب القمة السابقة.</div><div class="legend"><span style="color:var(--blue)">● اختراق مؤكد فنياً:</span> إغلاق الساعة فوق أعلى إغلاق سابق مع حجم تداول قوي.</div><p class="note">تنبيه المخاطر: تجميع السيولة لا يمكن إثباته بهذه المؤشرات وحدها. OBV وحجم التداول وBollinger أدوات تقريبية وقد تنتج إشارات كاذبة. لا توجد هنا بيانات دفتر أوامر أو تدفقات محافظ الحيتان. لا ينفذ التطبيق صفقات ولا يضمن الأرباح. أعلى 50 تعني أعلى أزواج USDT حسب قيمة التداول خلال 24 ساعة، لا حسب القيمة السوقية.</p></div>
+<div class="alertbox note"><b>منهج التحليل:</b> يبدأ الماسح بتحليل BTC على إطاري 4 ساعات وساعة لتقدير حالة السوق (صاعد/محايد/هابط)، ثم يقيّم العملات مع تعديل درجة المخاطرة. إطار 4 ساعات لاكتشاف التجميع المبكر (Bollinger squeeze + OBV + MACD + القيعان + EMA50. تُضاف قراءة تدفق الصفقات ودفتر الأوامر للمرشحين، مع مراقبة التوزيع/الخروج.</div></div>
+<div class="box tablebox" style="margin-top:14px"><div class="tablehead"><strong>العملات المرشحة</strong><span class="note">درجة فنية وليست احتمالاً إحصائياً للربح</span></div><div style="overflow:auto"><table><thead><tr><th>العملة</th><th>السوق BTC</th><th>السعر</th><th>التغير 24س</th><th>RSI 4س</th><th>حجم 4س ×</th><th>OBV</th><th>Bollinger</th><th>MACD 4س</th><th>إشارة الساعة</th><th>صافي تدفق الصفقات (CVD)</th><th>ميزان دفتر الأوامر</th><th>التوزيع / الخروج</th><th>الدرجة</th><th>الحالة</th></tr></thead><tbody id="rows"><tr><td colspan="15" class="empty">اضغط «ابدأ الفحص الآن» لجلب بيانات السوق.</td></tr></tbody></table></div></div>
+<div class="box footer"><strong>فهم الحالات</strong><div class="legend"><span class="yellow">● تجميع محتمل:</span> عدة إشارات مبكرة متوافقة على 4 ساعات، وليست دعوة للشراء.</div><div class="legend"><span class="green">● اقتراب اختراق:</span> ظهرت إشارات زخم على الساعة قرب القمة السابقة.</div><div class="legend"><span style="color:var(--blue)">● اختراق مؤكد فنياً:</span> إغلاق الساعة فوق أعلى إغلاق سابق مع حجم تداول قوي.</div><p class="note">تنبيه المخاطر: تجميع السيولة لا يمكن إثباته بهذه المؤشرات وحدها. OBV وحجم التداول وBollinger أدوات تقريبية وقد تنتج إشارات كاذبة. تدفق الصفقات هنا تقدير لصافي شراء/بيع السوق خلال آخر ساعة من بيانات Binance Spot aggTrades، وميزان دفتر الأوامر لقطة لأفضل 20 مستوى فقط؛ كلاهما قد يتغير سريعاً ولا يثبت دخول أموال الحيتان. لا توجد بيانات تدفقات محافظ على السلسلة. إشارة التوزيع/الخروج تحذير مبني على ضعف السعر والزخم وOBV وتدفق البيع وميزان دفتر الأوامر، وليست أمراً آلياً للبيع. اتجاه BTC يُستخدم كمرشح للمخاطر وليس كتنبؤ مؤكد؛ هبوط BTC قد يسحب العملات البديلة معه حتى لو بدت إشاراتها الفنية إيجابية. لا ينفذ التطبيق صفقات ولا يضمن الأرباح. أعلى 50 تعني أعلى أزواج USDT حسب قيمة التداول خلال 24 ساعة، لا حسب القيمة السوقية.</p></div>
 </div>
 <script>
-const API_HOSTS=['https://data-api.binance.vision/api/v3','https://api.binance.com/api/v3','https://api1.binance.com/api/v3','https://api2.binance.com/api/v3','https://api3.binance.com/api/v3'], $=id=>document.getElementById(id);let autoTimer=null,countdown=null,scanBusy=false,lastAlerts=new Map(),latest=[],failedPairs=0;
+const API_HOSTS=['https://data-api.binance.vision/api/v3','https://api.binance.com/api/v3','https://api1.binance.com/api/v3','https://api2.binance.com/api/v3','https://api3.binance.com/api/v3'], $=id=>document.getElementById(id);let autoTimer=null,countdown=null,scanBusy=false,lastAlerts=new Map(),latest=[],failedPairs=0,btcContext=null;
 const stable=new Set(['USDC','FDUSD','TUSD','USDP','DAI','USDE','USDS','BUSD','EUR','TRY','BRL','BIDR','UAH','AUD','GBP']);const skipSuffix=['UP','DOWN','BULL','BEAR'];
 function fmt(n,d=4){return Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—'}function mean(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}function ema(a,p){let k=2/(p+1),e=a[0],o=[];for(let i=0;i<a.length;i++){e=i===0?a[0]:a[i]*k+e*(1-k);o.push(e)}return o}
 function calcRSI(c,p=14){let g=0,l=0;for(let i=1;i<=p;i++){let d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}let ag=g/p,al=l/p;for(let i=p+1;i<c.length;i++){let d=c[i]-c[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p}return al===0?100:100-100/(1+ag/al)}
@@ -79,8 +81,70 @@ let emaTrend=price>e50.at(-1)||e50.at(-1)>e50.at(-5);
 let rsiOk=rsi>=42&&rsi<=66;let quiet= Math.abs(price/cc.at(-4)-1)<.055;
 let points=[squeeze,obvUp,higherLows,macImproving,emaTrend,rsiOk,quiet,volRatio>=1.05].filter(Boolean).length;
 let early=points>=4&&emaTrend&&rsiOk&&quiet;
-return {price,rsi,volRatio,squeeze,bbWidth:currentWidth,obvUp,higherLows,macImproving,emaTrend,macd:m,early,points,score:Math.round(points/8*100)};}
+let e20=ema(cc,20);return {price,rsi,volRatio,squeeze,bbWidth:currentWidth,obvUp,higherLows,macImproving,emaTrend,ema20:e20.at(-1),macd:m,early,points,score:Math.round(points/8*100)};}
+
+// تحليل اتجاه BTC كمرشح عام لمخاطر السوق قبل تقييم العملات البديلة.
+function btcMarketAnalysis(k4,k1,ticker){
+ const h=fourHourAnalysis(k4),q=oneHourAnalysis(k1);
+ const price=h.price, ema50=ema(k4.slice(0,-1).map(x=>+x[4]),50).at(-1);
+ const bullish=price>ema50 && h.macd.positive && h.macImproving;
+ const bearish=price<ema50 && !h.macd.positive && h.rsi<48;
+ const regime=bullish?'صاعد':bearish?'هابط':'محايد';
+ const risk=bearish?'مرتفع':bullish?'أقل نسبياً':'متوسط';
+ return {regime,risk,price:+ticker.price,change24:+ticker.priceChangePercent,rsi:h.rsi,macdPositive:h.macd.positive,macImproving:h.macImproving,aboveEma:price>ema50,hour:q};
+}
+async function fetchBTCContext(){
+ const [ticker,k4,k1]=await Promise.all([
+  getJSON('/ticker/24hr?symbol=BTCUSDT'),
+  getJSON('/klines?symbol=BTCUSDT&interval=4h&limit=100'),
+  getJSON('/klines?symbol=BTCUSDT&interval=1h&limit=100')
+ ]);
+ if(!Array.isArray(k4)||k4.length<60||!Array.isArray(k1)||k1.length<60)throw Error('بيانات BTC غير مكتملة');
+ btcContext=btcMarketAnalysis(k4,k1,ticker);
+ const el=$('btcRegime');
+ el.textContent=btcContext.regime;
+ el.className='v '+(btcContext.regime==='صاعد'?'green':btcContext.regime==='هابط'?'red':'yellow');
+ $('btcDetails').textContent=`24س ${btcContext.change24>=0?'+':''}${fmt(btcContext.change24,2)}% | RSI 4س ${fmt(btcContext.rsi,1)} | السعر ${fmt(btcContext.price,2)}`;
+ $('btcRiskNote').textContent=btcContext.regime==='هابط'
+  ?'تحذير السوق: اتجاه BTC هابط؛ إشارات العملات البديلة تُعرض للمراقبة فقط، ويُخفض تقييم الدخول وتُمنع تسمية الاختراق بأنه فرصة منخفضة المخاطر.'
+  :btcContext.regime==='صاعد'
+  ?'حالة السوق: BTC صاعد فنياً؛ هذا يدعم بيئة العملات البديلة لكنه لا يضمن صعود ZEC أو أي عملة.'
+  :'حالة السوق: BTC محايد؛ يلزم تأكيد مستقل من العملة نفسها قبل الدخول.';
+ return btcContext;
+}
 function oneHourAnalysis(k){let c=k.map(x=>+x[4]),v=k.map(x=>+x[5]),end=c.length-2,cc=c.slice(0,end+1),vv=v.slice(0,end+1),m=macdData(c),rsi=calcRSI(cc),high20=Math.max(...cc.slice(-21,-1)),volAvg=mean(vv.slice(-21,-1)),volRatio=volAvg?vv.at(-1)/volAvg:0,close=cc.at(-1),near=close>=high20*.985&&close<=high20*1.01&&m.hist>m.histPrev,breakout=close>high20&&volRatio>=1.5&&m.positive;return {rsi,volRatio,near,breakout,high20};}
+
+// تدفق الصفقات الفوري: m=false يعني أن المشتري هو الطرف المبادر، وm=true يعني البائع.
+async function spotFlow(symbol){
+ const [trades,book]=await Promise.all([
+  getJSON(`/aggTrades?symbol=${encodeURIComponent(symbol)}&limit=1000`),
+  getJSON(`/depth?symbol=${encodeURIComponent(symbol)}&limit=20`)
+ ]);
+ const cutoff=Date.now()-60*60*1000;
+ let buy=0,sell=0,n=0;
+ for(const t of trades){
+  if(+t.T<cutoff)continue;
+  const quote=+t.p*+t.q;
+  if(t.m)sell+=quote;else buy+=quote;
+  n++;
+ }
+ const total=buy+sell,cvd=buy-sell,cvdPct=total?cvd/total*100:0;
+ const bids=(book.bids||[]).reduce((a,x)=>a+(+x[0]*+x[1]),0);
+ const asks=(book.asks||[]).reduce((a,x)=>a+(+x[0]*+x[1]),0);
+ const depthRatio=asks?bids/asks:0;
+ return {buy,sell,cvd,cvdPct,depthRatio,tradeCount:n,flowAvailable:n>0};
+}
+function distributionAnalysis(h,q,flow){
+ const priceWeak=h.price<h.ema20 || h.macd.hist<h.macd.histPrev;
+ const momentumWeak=h.rsi<49 || h.macd.hist<h.macd.histPrev2;
+ const obvWeak=!h.obvUp;
+ const flowSell=flow?.flowAvailable && flow.cvdPct < -8;
+ const bookSell=flow?.depthRatio>0 && flow.depthRatio<0.85;
+ const points=[priceWeak,momentumWeak,obvWeak,flowSell,bookSell,q.rsi<48].filter(Boolean).length;
+ const distribution=points>=4 && (flowSell||bookSell||(!h.obvUp&&priceWeak));
+ const severity=distribution?'مرتفع':points>=3?'مراقبة':'لا توجد إشارة';
+ return {distribution,points,severity,flowSell,bookSell};
+}
 async function analyze(pair){
  const symbol=encodeURIComponent(pair.symbol);
  const [k4,k1]=await Promise.all([
@@ -89,12 +153,43 @@ async function analyze(pair){
  ]);
  if(!Array.isArray(k4)||k4.length<60||!Array.isArray(k1)||k1.length<60)throw Error('بيانات الشموع غير مكتملة');
  const h=fourHourAnalysis(k4),q=oneHourAnalysis(k1);
- const status=h.early?(q.breakout?'breakout':q.near?'near':'early'):'none';
- return {...pair,...h,hour:q,status,score:Math.min(100,h.score+(q.near?5:0)+(q.breakout?10:0)),change:+pair.priceChangePercent};
+ const rawStatus=h.early?(q.breakout?'breakout':q.near?'near':'early'):'none';
+ // في هبوط BTC لا نحذف العملة، بل نخفض الدرجة ونضع تحذيراً واضحاً.
+ const btcPenalty=btcContext?.regime==='هابط'?15:btcContext?.regime==='محايد'?5:0;
+ const status=rawStatus;
+ const btcWarning=btcContext?.regime==='هابط' && rawStatus!=='none';
+ return {...pair,...h,hour:q,status,rawStatus,btcWarning,btcPenalty,
+   score:Math.max(0,Math.min(100,h.score+(q.near?5:0)+(q.breakout?10:0)-btcPenalty)),
+   change:+pair.priceChangePercent};
+}
+
+async function enrichFlow(){
+ for(const x of latest)x.exit=distributionAnalysis(x,x.hour,null);
+ const targets=latest.filter(x=>x.status!=='none'||x.exit.points>=3||x.symbol==='ZECUSDT');
+ let ix=0;
+ await Promise.all(Array.from({length:3},async()=>{
+  while(ix<targets.length){
+   const x=targets[ix++];
+   try{
+    x.flow=await spotFlow(x.symbol);
+    x.exit=distributionAnalysis(x,x.hour,x.flow);
+   }catch(e){
+    x.flow={flowAvailable:false,cvdPct:NaN,depthRatio:NaN};
+    x.exit=distributionAnalysis(x,x.hour,x.flow);
+    x.flowError=e.message||'تعذر جلب بيانات التدفق';
+   }
+   render();
+  }
+ }));
 }
 function notify(title,body,tag){if(!('Notification'in window)||Notification.permission!=='granted')return;try{if('serviceWorker'in navigator){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag,icon:'icon.svg',badge:'icon.svg'})).catch(()=>{if('Notification'in window)new Notification(title,{body,tag})})}else if('Notification'in window)new Notification(title,{body,tag})}catch(e){console.log('Notification unavailable',e)}}
-function checkAlerts(rows){for(let x of rows){if(x.status==='none')continue;let old=lastAlerts.get(x.symbol)||'none';if(old!==x.status){let title=x.status==='breakout'?'اختراق فني: '+x.symbol:x.status==='near'?'اقتراب من الاختراق: '+x.symbol:'تجميع محتمل: '+x.symbol;let body=x.status==='breakout'?'تأكد اختراق الساعة بحجم تداول مرتفع. راجع الرسم والمخاطرة.':x.status==='near'?'السعر يقترب من قمة الساعة مع تحسن الزخم.':'ظهرت عدة إشارات تجميع محتملة على إطار 4 ساعات.';notify(title,body,x.symbol+'-'+x.status)}lastAlerts.set(x.symbol,x.status)}}
-function render(){let f=$('filter').value;let rows=latest.filter(x=>f==='all'?x.status!=='none':f==='early'?x.status==='early':x.status==='near'||x.status==='breakout').sort((a,b)=>b.score-a.score);$('rows').innerHTML=rows.length?rows.map(x=>`<tr><td class="coin">${x.baseAsset}<div class="muted" style="font-size:10px">${x.symbol}</div></td><td>${fmt(x.lastPrice,x.lastPrice<1?7:4)}</td><td class="${x.change>=0?'green':'red'}">${x.change>=0?'+':''}${fmt(x.change,2)}%</td><td>${fmt(x.rsi,1)}</td><td>${fmt(x.volRatio,2)}×</td><td class="${x.obvUp?'green':'muted'}">${x.obvUp?'يتزايد':'غير واضح'}</td><td class="${x.squeeze?'yellow':'muted'}">${x.squeeze?'انكماش':'طبيعي'}</td><td class="${x.macImproving?'green':'muted'}">${x.macImproving?'يتحسن':'محايد'}</td><td>${x.hour.breakout?'<span class="badge bblue">اختراق</span>':x.hour.near?'<span class="badge byellow">قرب القمة</span>':'—'}</td><td><b>${x.score}/100</b></td><td><span class="badge ${x.status==='breakout'?'bgreen':x.status==='near'?'bblue':'byellow'}">${x.status==='breakout'?'اختراق مؤكد فنياً':x.status==='near'?'اقتراب اختراق':'تجميع محتمل'}</span></td></tr>`).join(''):'<tr><td colspan="11" class="empty">لا توجد فرص مطابقة حالياً. لا نحتاج إلى إجبار السوق على إعطاء إشارة.</td></tr>'}
+function checkAlerts(rows){for(let x of rows){let old=lastAlerts.get(x.symbol)||'none';if(x.status!=='none'&&old!==x.status){let title=x.status==='breakout'?'اختراق فني: '+x.symbol:x.status==='near'?'اقتراب من الاختراق: '+x.symbol:'تجميع محتمل: '+x.symbol;let body=x.status==='breakout'?'تأكد اختراق الساعة بحجم تداول مرتفع. راجع الرسم والمخاطرة.':x.status==='near'?'السعر يقترب من قمة الساعة مع تحسن الزخم.':'ظهرت عدة إشارات تجميع محتملة على إطار 4 ساعات.';if(x.btcWarning)body+=' تحذير: BTC هابط حالياً.';notify(title,body,x.symbol+'-'+x.status)}if(x.exit?.distribution&&old!=='distribution'){notify('تحذير توزيع / خروج: '+x.symbol,'تجمعت إشارات ضعف في السعر والزخم وتدفق البيع. راجع الرسم قبل القرار.',x.symbol+'-distribution')}lastAlerts.set(x.symbol,x.exit?.distribution?'distribution':x.status)}}
+function render(){
+ let f=$('filter').value;
+ let rows=latest.filter(x=>f==='all'?(x.status!=='none'||x.exit?.distribution||x.symbol==='ZECUSDT'):f==='early'?x.status==='early':f==='near'?x.status==='near'||x.status==='breakout':x.exit?.distribution)
+ .sort((a,b)=>(b.symbol==='ZECUSDT')-(a.symbol==='ZECUSDT')||b.score-a.score);
+ $('rows').innerHTML=rows.length?rows.map(x=>`<tr style="${x.symbol==='ZECUSDT'?'background:#1b2d43':''}"><td class="coin">${x.baseAsset}${x.symbol==='ZECUSDT'?' <span class="badge bblue">أولوية</span>':''}<div class="muted" style="font-size:10px">${x.symbol}</div></td><td>${x.btcWarning?'<span class="badge" style="background:#51252c;color:#ff9aa2">حذر: BTC هابط</span>':btcContext?.regime==='صاعد'?'<span class="badge bgreen">BTC داعم</span>':'<span class="badge byellow">BTC محايد</span>'}</td><td>${fmt(x.lastPrice,x.lastPrice<1?7:4)}</td><td class="${x.change>=0?'green':'red'}">${x.change>=0?'+':''}${fmt(x.change,2)}%</td><td>${fmt(x.rsi,1)}</td><td>${fmt(x.volRatio,2)}×</td><td class="${x.obvUp?'green':'muted'}">${x.obvUp?'يتزايد':'غير واضح'}</td><td class="${x.squeeze?'yellow':'muted'}">${x.squeeze?'انكماش':'طبيعي'}</td><td class="${x.macImproving?'green':'muted'}">${x.macImproving?'يتحسن':'محايد'}</td><td>${x.hour.breakout?'<span class="badge bblue">اختراق</span>':x.hour.near?'<span class="badge byellow">قرب القمة</span>':'—'}</td><td class="${x.flow?.cvdPct>0?'green':x.flow?.flowAvailable?'red':'muted'}">${x.flow?.flowAvailable?fmt(x.flow.cvdPct,1)+'%': '—'}</td><td>${x.flow?.depthRatio>0?fmt(x.flow.depthRatio,2):'—'}</td><td class="${x.exit?.distribution?'red':x.exit?.points>=3?'yellow':'muted'}">${x.exit?.severity||'قيد التحليل'}</td><td><b>${x.score}/100</b></td><td><span class="badge ${x.status==='breakout'?'bgreen':x.status==='near'?'bblue':x.status==='early'?'byellow':''}">${x.status==='breakout'?'اختراق فني':x.status==='near'?'اقتراب اختراق':x.status==='early'?'تجميع محتمل':'لا توجد إشارة'}</span></td></tr>`).join(''):'<tr><td colspan="15" class="empty">لا توجد فرص مطابقة حالياً.</td></tr>';
+}
 async function scan(){
  if(scanBusy)return;
  scanBusy=true;latest=[];failedPairs=0;
@@ -102,19 +197,24 @@ async function scan(){
  $('connection').textContent='● جارٍ الاتصال';$('connection').style.color='var(--yellow)';
  $('scanned').textContent='0 / 50';$('earlyCount').textContent='0';$('confirmCount').textContent='0';
  $('lastScan').textContent='—';$('progress').style.width='1%';
- $('rows').innerHTML='<tr><td colspan="11" class="empty">جارٍ جلب بيانات السوق وتحليل العملات...</td></tr>';
+ $('rows').innerHTML='<tr><td colspan="15" class="empty">جارٍ جلب بيانات السوق وتحليل العملات...</td></tr>';
  try{
+  await fetchBTCContext();
   const [tickers,info]=await Promise.all([getJSON('/ticker/24hr'),getJSON('/exchangeInfo')]);
   const valid=new Set(info.symbols.filter(s=>s.status==='TRADING'&&s.isSpotTradingAllowed&&s.quoteAsset==='USDT').map(s=>s.symbol));
   const pairs=tickers.filter(t=>valid.has(t.symbol)).filter(t=>{
    const b=t.symbol.slice(0,-4);
    return !stable.has(b)&&!skipSuffix.some(s=>b.endsWith(s))&&+t.quoteVolume>0;
-  }).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,50)
-   .map(t=>({symbol:t.symbol,baseAsset:t.symbol.slice(0,-4),lastPrice:+t.lastPrice,priceChangePercent:+t.priceChangePercent}));
+  }).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,50);
+  const zec=tickers.find(t=>t.symbol==='ZECUSDT'&&valid.has('ZECUSDT'));
+  const selected=[...pairs];
+  if(zec&&!selected.some(t=>t.symbol==='ZECUSDT'))selected.push(zec);
+  selected.sort((a,b)=>(b.symbol==='ZECUSDT')-(a.symbol==='ZECUSDT'));
+  const scanPairs=selected.map(t=>({symbol:t.symbol,baseAsset:t.symbol.slice(0,-4),lastPrice:+t.lastPrice,priceChangePercent:+t.priceChangePercent}));
   $('connection').textContent='● متصل — جاري تحليل الأزواج';$('connection').style.color='var(--green)';
-  $('scanned').textContent=`0 / ${pairs.length}`;
-  const result=await pool(pairs,4,analyze);
-  latest.sort((a,b)=>b.score-a.score);
+  $('scanned').textContent=`0 / ${scanPairs.length}`;
+  const result=await pool(scanPairs,4,analyze);
+  await enrichFlow();latest.sort((a,b)=>(b.symbol==='ZECUSDT')-(a.symbol==='ZECUSDT')||b.score-a.score);
   $('earlyCount').textContent=latest.filter(x=>x.status==='early').length;
   $('confirmCount').textContent=latest.filter(x=>x.status==='near'||x.status==='breakout').length;
   render();checkAlerts(latest);
@@ -124,13 +224,13 @@ async function scan(){
    $('scanStatus').textContent=`اكتمل الفحص بنجاح: ${result.success} زوجاً`;
   }else{
    $('connection').textContent='● متصل جزئياً';$('connection').style.color='var(--yellow)';
-   $('scanStatus').textContent=`اكتمل جزئياً: نجح ${result.success} وتعذر ${result.failed} من ${pairs.length}. النتائج المعروضة مبنية على الأزواج الناجحة فقط.`;
+   $('scanStatus').textContent=`اكتمل جزئياً: نجح ${result.success} وتعذر ${result.failed} من ${scanPairs.length}. النتائج المعروضة مبنية على الأزواج الناجحة فقط.`;
   }
-  $('scanned').textContent=`${result.done} / ${pairs.length}`;
+  $('scanned').textContent=`${result.done} / ${scanPairs.length}`;
  }catch(e){
   $('connection').textContent='● تعذر الاتصال';$('connection').style.color='var(--red)';
   $('scanStatus').textContent='فشل جلب قائمة السوق: '+e.message;
-  $('rows').innerHTML=`<tr><td colspan="11" class="empty">تعذر جلب بيانات السوق. تحقق من الإنترنت ثم أعد المحاولة. (${e.message})</td></tr>`;
+  $('rows').innerHTML=`<tr><td colspan="15" class="empty">تعذر جلب بيانات السوق. تحقق من الإنترنت ثم أعد المحاولة. (${e.message})</td></tr>`;
  }finally{
   scanBusy=false;$('scanBtn').disabled=false;
   if($('progress').style.width!=='100%')$('progress').style.width='100%';
