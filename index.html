@@ -17,7 +17,7 @@
 <div class="card"><div class="k">اقتراب / تأكيد – ساعة</div><div class="v green" id="confirmCount">—</div><div class="small">توقيت الدخول يحتاج مراجعة الرسم</div></div>
 <div class="card"><div class="k">آخر فحص</div><div class="v" style="font-size:17px" id="lastScan">—</div><div class="small" id="scanStatus">جاهز للفحص</div></div></div>
 <div class="box"><div class="sectiontitle">إعدادات الماسح والتنبيهات</div><div class="controls">
-<button class="primary" id="scanBtn">ابدأ الفحص الآن</button><button id="autoBtn">تفعيل الفحص كل 5 دقائق</button><button id="notifyBtn">تفعيل تنبيهات Safari</button>
+<button class="primary" id="scanBtn">ابدأ الفحص الآن</button><button id="testBtn">اختبار اتصال BTC</button><button id="autoBtn">تفعيل الفحص كل 5 دقائق</button><button id="notifyBtn">تفعيل تنبيهات Safari</button>
 <select id="filter"><option value="all">كل الفرص</option><option value="early">تجميع محتمل فقط</option><option value="near">اقتراب / تأكيد فقط</option></select><span class="pill" id="timer">التحديث التلقائي متوقف</span></div>
 <div class="progress"><div class="bar" id="progress"></div></div>
 <div class="note" id="notifyHelp">على iPhone: أضف الموقع إلى الشاشة الرئيسية أولاً، ثم افتحه من الأيقونة واضغط تفعيل التنبيهات. تنبيهات هذه النسخة تعمل أثناء بقاء التطبيق مفتوحاً ونشطاً؛ التنبيه أثناء إغلاق التطبيق يحتاج خادم Web Push إضافياً.</div>
@@ -26,7 +26,7 @@
 <div class="box footer"><strong>فهم الحالات</strong><div class="legend"><span class="yellow">● تجميع محتمل:</span> عدة إشارات مبكرة متوافقة على 4 ساعات، وليست دعوة للشراء.</div><div class="legend"><span class="green">● اقتراب اختراق:</span> ظهرت إشارات زخم على الساعة قرب القمة السابقة.</div><div class="legend"><span style="color:var(--blue)">● اختراق مؤكد فنياً:</span> إغلاق الساعة فوق أعلى إغلاق سابق مع حجم تداول قوي.</div><p class="note">تنبيه المخاطر: تجميع السيولة لا يمكن إثباته بهذه المؤشرات وحدها. OBV وحجم التداول وBollinger أدوات تقريبية وقد تنتج إشارات كاذبة. لا توجد هنا بيانات دفتر أوامر أو تدفقات محافظ الحيتان. لا ينفذ التطبيق صفقات ولا يضمن الأرباح. أعلى 50 تعني أعلى أزواج USDT حسب قيمة التداول خلال 24 ساعة، لا حسب القيمة السوقية.</p></div>
 </div>
 <script>
-const API_HOSTS=['https://api.binance.com/api/v3','https://api1.binance.com/api/v3','https://api2.binance.com/api/v3','https://api3.binance.com/api/v3'], $=id=>document.getElementById(id);let autoTimer=null,countdown=null,scanBusy=false,lastAlerts=new Map(),latest=[],failedPairs=0;
+const API_HOSTS=['https://data-api.binance.vision/api/v3','https://api.binance.com/api/v3','https://api1.binance.com/api/v3','https://api2.binance.com/api/v3','https://api3.binance.com/api/v3'], $=id=>document.getElementById(id);let autoTimer=null,countdown=null,scanBusy=false,lastAlerts=new Map(),latest=[],failedPairs=0;
 const stable=new Set(['USDC','FDUSD','TUSD','USDP','DAI','USDE','USDS','BUSD','EUR','TRY','BRL','BIDR','UAH','AUD','GBP']);const skipSuffix=['UP','DOWN','BULL','BEAR'];
 function fmt(n,d=4){return Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—'}function mean(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}function ema(a,p){let k=2/(p+1),e=a[0],o=[];for(let i=0;i<a.length;i++){e=i===0?a[0]:a[i]*k+e*(1-k);o.push(e)}return o}
 function calcRSI(c,p=14){let g=0,l=0;for(let i=1;i<=p;i++){let d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}let ag=g/p,al=l/p;for(let i=p+1;i<c.length;i++){let d=c[i]-c[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p}return al===0?100:100-100/(1+ag/al)}
@@ -37,8 +37,8 @@ function percentile(a,p){let s=[...a].sort((x,y)=>x-y);return s[Math.min(s.lengt
 async function getJSON(path){
  let lastError;
  for(const host of API_HOSTS){
-  for(let attempt=0;attempt<1;attempt++){
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  for(let attempt=0;attempt<2;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
    try{
     const response=await fetch(host+path,{signal:controller.signal,cache:'no-store'});
     if(!response.ok)throw Error('HTTP '+response.status);
@@ -50,7 +50,7 @@ async function getJSON(path){
  throw Error(lastError?.name==='AbortError'?'انتهت مهلة الاتصال بخوادم Binance':(lastError?.message||'فشل الاتصال بخوادم Binance'));
 }
 async function pool(items,limit,fn){
- let ix=0,done=0,success=0;failedPairs=0;
+ let ix=0,done=0,success=0;failedPairs=0;window.scanFailureSamples=[];
  async function worker(){
   while(true){
    const i=ix++;if(i>=items.length)return;
@@ -59,7 +59,7 @@ async function pool(items,limit,fn){
     $('earlyCount').textContent=latest.filter(x=>x.status==='early').length;
     $('confirmCount').textContent=latest.filter(x=>x.status==='near'||x.status==='breakout').length;
     render();
-   }catch(e){failedPairs++;console.warn('Pair scan failed:',items[i].symbol,e.message);}
+   }catch(e){failedPairs++;if(window.scanFailureSamples.length<3)window.scanFailureSamples.push(items[i].symbol+': '+(e.message||String(e)));console.warn('Pair scan failed:',items[i].symbol,e.message);}
    done++;
    $('scanned').textContent=`${done} / ${items.length}`;
    $('progress').style.width=(done/items.length*100)+'%';
@@ -137,6 +137,22 @@ async function scan(){
  }
 }
 $('scanBtn').onclick=scan;$('filter').onchange=render;
+$('testBtn').onclick=async()=>{
+ const btn=$('testBtn');btn.disabled=true;
+ $('connection').textContent='● اختبار اتصال BTCUSDT...';$('connection').style.color='var(--yellow)';
+ try{
+  const [ticker,candles]=await Promise.all([
+   getJSON('/ticker/price?symbol=BTCUSDT'),
+   getJSON('/klines?symbol=BTCUSDT&interval=4h&limit=80')
+  ]);
+  if(!Array.isArray(candles)||candles.length<60)throw Error('وصل رد غير مكتمل لشموع 4 ساعات');
+  $('connection').textContent='● اتصال Binance يعمل';$('connection').style.color='var(--green)';
+  $('scanStatus').textContent=`نجح الاختبار: BTCUSDT السعر ${ticker.price} — شموع 4س المستلمة: ${candles.length}`;
+ }catch(e){
+  $('connection').textContent='● فشل اختبار الاتصال';$('connection').style.color='var(--red)';
+  $('scanStatus').textContent='سبب الفشل: '+(e.message||String(e));
+ }finally{btn.disabled=false}
+};
 $('notifyBtn').onclick=async()=>{if(!('Notification'in window)){alert('هذا المتصفح أو وضع التصفح الحالي لا يوفّر واجهة إشعارات الويب. استخدم التطبيق المضاف إلى الشاشة الرئيسية على iPhone، أو حدّث iOS.');return}if(!window.isSecureContext){alert('يجب فتح الموقع عبر HTTPS.');return}if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){alert('على iPhone يجب أولاً فتح الموقع في Safari ثم مشاركة ← إضافة إلى الشاشة الرئيسية، وبعدها افتح التطبيق من الأيقونة وفعّل التنبيهات.');return}try{let p=await Notification.requestPermission();if(p==='granted'){if('serviceWorker'in navigator){let reg=await navigator.serviceWorker.ready;await reg.showNotification('تم تفعيل تنبيهات Crypto Trend Scanner',{body:'ستظهر التنبيهات عند اكتشاف حالة جديدة أثناء عمل الماسح.',icon:'icon.svg'})}else new Notification('تم تفعيل التنبيهات')}else alert('لم يتم السماح بالإشعارات. يمكنك تغيير الإذن من إعدادات الموقع.')}catch(e){alert('تعذر تفعيل الإشعارات: '+e.message)}};
 $('autoBtn').onclick=()=>{if(autoTimer){clearInterval(autoTimer);autoTimer=null;clearInterval(countdown);$('autoBtn').textContent='تفعيل الفحص كل 5 دقائق';$('timer').textContent='التحديث التلقائي متوقف';return}scan();let rem=300;$('autoBtn').textContent='إيقاف الفحص التلقائي';countdown=setInterval(()=>{rem--;if(rem<=0)rem=300;$('timer').textContent=`الفحص التالي خلال ${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`},1000);autoTimer=setInterval(()=>{rem=300;scan()},300000)};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(console.error);
